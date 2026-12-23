@@ -104,8 +104,6 @@ body {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: 1220px;
-  margin: 0 auto;
   padding: 1.25rem;
   display: grid;
   grid-template-columns: 1fr;
@@ -115,7 +113,7 @@ body {
 
 @media (min-width: 960px) {
   .studio-shell {
-    padding: 2rem 2rem 1.25rem;
+    padding: 2rem clamp(1.5rem, 3vw, 2.5rem) 1.25rem;
     grid-template-columns: 300px minmax(0, 1fr);
     gap: 1.75rem;
   }
