@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Torus — Odd-Cycle Rock Paper Scissors</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ["Bricolage Grotesque", "system-ui", "sans-serif"],
+            sans: ["Plus Jakarta Sans", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="/css/app.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <div class="ambient-scene" aria-hidden="true"></div>
+
+  <!-- Asymmetric Two-Column Studio Layout -->
+  <div class="studio-shell flex-1 morphic-light-override">
+    <!-- LEFT RAIL: Brand + Vertical Controls + Sealed HMAC Receipt -->
+    <aside class="flex flex-col gap-4 lg:sticky lg:top-6">
+      <!-- Brand Card -->
+      <div class="morphic-glass p-5 flex flex-col gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-[#1f1c18] flex items-center justify-center shrink-0 shadow-lg" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="torusLogoGrad" x1="3" y1="6" x2="29" y2="26" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f2a288" />
+                  <stop offset="52%" stop-color="#d94f2b" />
+                  <stop offset="100%" stop-color="#6ca6bc" />
+                </linearGradient>
+              </defs>
+              <path d="M16 6C8.8 6 3 10.3 3 15.6C3 20.9 8.8 25.2 16 25.2C23.2 25.2 29 20.9 29 15.6C29 10.3 23.2 6 16 6ZM16 18.2C12.3 18.2 9.4 16.9 9.4 15.3C9.4 13.7 12.3 12.4 16 12.4C19.7 12.4 22.6 13.7 22.6 15.3C22.6 16.9 19.7 18.2 16 18.2Z" fill="url(#torusLogoGrad)" stroke="rgba(255,255,255,0.35)" stroke-width="0.9"/>
+              <path d="M6.8 13.3C8.8 10.5 12.2 9.1 16 9.1C19.9 9.1 23.3 10.5 25.2 13.3" stroke="rgba(255,255,255,0.65)" stroke-width="1.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="leading-tight">
+            <h1 class="font-display font-extrabold text-2xl tracking-tight text-[#1f1c18]">Torus</h1>
+            <p id="headerMoveBadge" class="text-xs font-semibold text-[#d94f2b]">3 Moves · Classic</p>
+          </div>
+        </div>
+
+        <p class="text-xs text-[#575148] leading-relaxed">
+          Odd-cycle Rock-Paper-Scissors you can audit yourself. Reorder the list to change who beats whom.
+        </p>
+
+        <!-- Vertical Tactile Controls -->
+        <nav class="flex flex-col gap-2.5" aria-label="Game controls">
+          <button id="openSettingsBtn" type="button" class="rail-btn" aria-label="Open Move Settings">
+            <span class="inline-flex items-center gap-2.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
+                <circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="17" cy="18" r="2" />
+              </svg>
+              Edit &amp; reorder moves
+            </span>
+            <span class="text-xs text-[#7d7569]">→</span>
+          </button>
+
+          <button id="openRulesBtn" type="button" class="rail-btn" aria-label="Open Rules Ring">
+            <span class="inline-flex items-center gap-2.5">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="5" r="2.2" /><circle cx="19" cy="17" r="2.2" /><circle cx="5" cy="17" r="2.2" />
+                <path d="M13.3 6.8 17.8 15M16.8 17H7.2M6.2 15l4.5-8.2" />
+              </svg>
+              Rules ring &amp; matrix
+            </span>
+            <span class="text-xs text-[#7d7569]">→</span>
+          </button>
+
+          <button id="openAiBtn" type="button" class="btn-3d-primary w-full py-2.5 px-4 text-sm inline-flex items-center justify-between gap-2" aria-label="Open AI Help Bot">
+            <span class="inline-flex items-center gap-2">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+                <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3Z" />
+              </svg>
+              Ask AI Coach
+            </span>
+            <span id="aiNavDot" class="w-2.5 h-2.5 rounded-full bg-white/90" title="Checking AI status"></span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Sealed Proof Slip (Perforated Receipt Ticket) -->
+      <section class="receipt-card flex flex-col gap-2.5" aria-label="Fair play HMAC commitment">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#177858]">
+            <span class="w-2 h-2 rounded-full bg-[#177858]"></span>
+            <span id="hmacLabel">CPU Move Locked</span>
+          </span>
+          <span class="font-mono-code text-[10px] text-[#7d7569]">SHA-256</span>
+        </div>
+
+        <code id="pendingHmacText" class="font-mono-code text-[11px] text-[#1f1c18] bg-[#efeae1] rounded-lg px-2.5 py-1.5 break-all leading-snug border border-[#1f1c18]/8">Preparing hash…</code>
+
+        <div class="flex items-center gap-2">
+          <button id="copyPendingHmacBtn" type="button" class="btn-glass flex-1 py-1.5 px-2.5 text-[11px] font-semibold">Copy hash</button>
+          <button id="verifyLastBtn" type="button" class="btn-glass flex-1 py-1.5 px-2.5 text-[11px] font-semibold hidden">Verify last</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT MAIN STAGE -->
+    <main class="flex flex-col gap-5 min-w-0">
+      <!-- Top Casual Headline -->
+      <div class="flex flex-wrap items-end justify-between gap-3 px-1">
+        <div>
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-[#1f1c18] leading-[1.08]">
+            Pick a hand. Beat the loop.
+          </h2>
+          <p class="text-sm text-[#575148] mt-1">
+            No accounts, no cookies. The computer commits its move before you click.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3D Morphic Duel Table -->
+      <section id="arenaShell" class="morphic-glass arena-shell p-5 sm:p-7">
+        <!-- Idle State: Split Text + Sculpted 3D Torus -->
+        <div id="arenaIdle" class="grid grid-cols-1 sm:grid-cols-12 items-center gap-6">
+          <div class="sm:col-span-6 flex flex-col gap-2.5 order-2 sm:order-1">
+            <span class="inline-flex w-fit items-center gap-2 px-3 py-1 rounded-full text-[11px] font-semibold bg-[#efeae1] border border-[#1f1c18]/10 text-[#575148]">
+              Waiting for your throw
+            </span>
+            <p class="font-display font-bold text-xl sm:text-2xl text-[#1f1c18] leading-snug">
+              The sealed hash on the left already locked in my choice.
+            </p>
+            <p class="text-sm text-[#575148]">
+              Pick any sculpted token below. Afterward, you can tamper-test the key right in your browser to prove I didn't peek.
+            </p>
+          </div>
+
+          <div class="sm:col-span-6 flex items-center justify-center order-1 sm:order-2">
+            <div class="relative w-full max-w-[300px] h-[215px] flex items-center justify-center">
+              <canvas id="torusCanvas" class="w-full h-full block" aria-label="Interactive 3D Torus sculpture"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result State -->
+        <div id="arenaResult" class="hidden animate-reveal flex flex-col items-center text-center gap-5 py-1">
+          <span id="resultBanner" class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight">You took it!</span>
+
+          <div class="flex items-center justify-center gap-6 sm:gap-14 w-full">
+            <div class="pedestal-wrap min-w-[104px]">
+              <div id="resultPlayerSlot" class="fighter-slot"></div>
+              <span class="text-[11px] uppercase tracking-widest text-[#7d7569] mt-2">You</span>
+              <span id="resultPlayerName" class="font-display font-bold text-base sm:text-lg text-[#1f1c18]"></span>
+            </div>
+
+            <div class="w-10 h-10 rounded-full bg-[#e6dfd3] border border-[#1f1c18]/10 flex items-center justify-center font-display font-bold text-xs text-[#575148] shadow-inner">
+              vs
+            </div>
+
+            <div class="pedestal-wrap min-w-[104px]">
+              <div id="resultCpuSlot" class="fighter-slot"></div>
+              <span class="text-[11px] uppercase tracking-widest text-[#7d7569] mt-2">Torus</span>
+              <span id="resultCpuName" class="font-display font-bold text-base sm:text-lg text-[#1f1c18]"></span>
+            </div>
+          </div>
+
+          <p id="resultReason" class="text-sm text-[#575148] max-w-md"></p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <span id="inlineProofBadge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border border-[#177858]/30 bg-[#177858]/10 text-[#177858]">
+              Checking proof…
+            </span>
+            <button id="openVerifyBtn" type="button" class="btn-glass px-4 py-1.5 text-xs font-semibold">
+              Inspect Proof
+            </button>
+            <button id="askBotAboutRoundBtn" type="button" class="btn-glass px-4 py-1.5 text-xs font-semibold text-[#246885]">
+              Ask AI why
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sculpted 3D Token Dock -->
+      <section aria-label="Choose your move" class="flex flex-col gap-3 deck-perspective">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2.5">
+            <h3 class="font-display font-bold text-sm text-[#1f1c18]">Your Tokens</h3>
+            <span id="deckHint" class="text-xs text-[#7d7569]">Click a token or press 1–3</span>
+          </div>
+          <span class="text-xs text-[#575148]">
+            Hover previews <span class="text-[#177858] font-semibold">wins</span> &amp; <span class="text-[#bf2d47] font-semibold">losses</span>
+          </span>
+        </div>
+
+        <div id="movesGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Inline Error Notice -->
+      <div id="gameError" class="hidden morphic-subpanel !border-[#bf2d47]/40 px-4 py-3 text-sm text-[#bf2d47] flex items-center justify-between gap-3">
+        <span id="gameErrorText"></span>
+        <button id="retryRoundBtn" type="button" class="btn-glass px-3 py-1 text-xs shrink-0">Retry</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-[1220px] mx-auto px-5 sm:px-8 py-5 mt-2 border-t border-[#1f1c18]/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#575148]">
+    <span>© 2026 Torus. All rights reserved to <strong class="text-[#1f1c18] font-semibold">Sheikh Sarafat Hossain</strong>.</span>
+    <span class="font-mono-code text-[11px] text-[#7d7569]">ASP.NET Core · HMAC-SHA256</span>
+  </footer>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="morphic-glass morphic-light-override w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#1f1c18]/10 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="settingsTitle" class="font-display font-bold text-lg text-[#1f1c18]">Move Settings &amp; Order</h2>
+          <p class="text-xs text-[#575148]">Drag tokens to reorder. Any odd count ≥ 3 creates a nontransitive win loop.</p>
+        </div>
+        <button data-close="settingsModal" type="button" class="btn-glass w-9 h-9 flex items-center justify-center" aria-label="Close settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="morphic-subpanel flex flex-wrap items-center justify-between gap-3 p-3">
+            <div class="flex items-center gap-2">
+              <button id="removePairBtn" type="button" class="btn-glass px-3 py-1.5 text-xs font-semibold" title="Remove 2 moves">-2</button>
+              <div class="flex items-center gap-1.5">
+                <label for="moveCountInput" class="sr-only">Number of moves (odd, minimum 3)</label>
+                <input id="moveCountInput" type="number" min="3" max="99" step="2" class="morphic-input w-16 text-center font-display font-bold text-sm py-1.5" />
+                <button id="applyCountBtn" type="button" class="btn-glass px-3 py-1.5 text-xs font-semibold">Set</button>
+              </div>
+              <button id="addPairBtn" type="button" class="btn-glass px-3 py-1.5 text-xs font-semibold text-[#d94f2b]" title="Add 2 random moves">+2</button>
+            </div>
+
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button data-preset="classic" type="button" class="btn-glass px-3 py-1 text-[11px] font-medium">Classic 3</button>
+              <button data-preset="rpsls" type="button" class="btn-glass px-3 py-1 text-[11px] font-medium">RPSLS 5</button>
+              <button data-preset="mythic" type="button" class="btn-glass px-3 py-1 text-[11px] font-medium">Mythic 7</button>
+            </div>
+          </div>
+
+          <div id="settingsError" class="hidden morphic-subpanel !border-[#bf2d47]/40 px-3 py-2 text-xs text-[#bf2d47]"></div>
+          <p id="settingsRuleSummary" class="text-xs text-[#575148] px-1"></p>
+          <div id="settingsMoveList" class="flex flex-col gap-2 max-h-[340px] overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <div class="morphic-subpanel p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display font-bold text-xs uppercase tracking-wider text-[#575148]">Live Rules Ring</h3>
+              <span id="settingsHalfBadge" class="text-[11px] font-mono-code font-semibold text-[#d94f2b]">±1</span>
+            </div>
+            <div id="settingsRingContainer" class="min-h-[240px] flex flex-col items-center justify-center"></div>
+          </div>
+          <div class="morphic-subpanel p-3.5 text-[11px] text-[#575148] leading-relaxed">
+            <strong class="text-[#1f1c18]">Order decides rules:</strong> Each move beats the half directly before it (wrapping around) and loses to the half directly after it.
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-[#1f1c18]/10 flex items-center justify-between gap-3">
+        <button id="rerollAllBtn" type="button" class="btn-glass px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5">
+          Randomize Names
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button data-close="settingsModal" type="button" class="btn-glass px-4 py-2 text-sm font-medium">Cancel</button>
+          <button id="saveSettingsBtn" type="button" class="btn-3d-primary px-5 py-2 text-sm">Apply Moves</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES RING MODAL -->
+  <div id="rulesModal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="morphic-glass morphic-light-override w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#1f1c18]/10 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="rulesTitle" class="font-display font-bold text-lg text-[#1f1c18]">Nontransitive Rules &amp; Matrix</h2>
+          <p id="rulesModalSubtitle" class="text-xs text-[#575148]"></p>
+        </div>
+        <button data-close="rulesModal" type="button" class="btn-glass w-9 h-9 flex items-center justify-center" aria-label="Close rules">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll flex flex-col gap-5">
+        <div id="rulesRingContainer" class="flex flex-col items-center justify-center"></div>
+        <div>
+          <h3 class="font-display font-bold text-xs uppercase tracking-wider text-[#575148] mb-2">Row vs Column Matrix</h3>
+          <div id="rulesMatrixWrap" class="overflow-x-auto custom-scroll rounded-2xl border border-[#1f1c18]/10 bg-[#fbf8f3]"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HMAC VERIFY MODAL -->
+  <div id="verifyModal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="verifyTitle">
+    <div class="morphic-glass morphic-light-override w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-[#1f1c18]/10 flex items-center justify-between gap-3">
+        <div>
+          <h2 id="verifyTitle" class="font-display font-bold text-lg text-[#1f1c18]">Verify HMAC Fairness</h2>
+          <p class="text-xs text-[#575148]">Recompute the hash right in your browser with Web Crypto API.</p>
+        </div>
+        <button data-close="verifyModal" type="button" class="btn-glass w-9 h-9 flex items-center justify-center" aria-label="Close verification">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll flex flex-col gap-4">
+        <div id="verifyStatusCard" class="rounded-2xl border px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span id="verifyStatusIcon" class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0"></span>
+            <div>
+              <div id="verifyStatusHeading" class="font-display font-bold text-sm"></div>
+              <div id="verifyStatusSub" class="text-xs text-[#575148]"></div>
+            </div>
+          </div>
+          <button id="resetProofBtn" type="button" class="btn-glass px-3 py-1 text-[11px] font-semibold shrink-0">Reset</button>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[11px] font-semibold uppercase tracking-wider text-[#575148]">Committed HMAC (before your move)</label>
+              <button data-copy-target="verifyCommittedHmac" type="button" class="text-[11px] font-semibold text-[#246885] hover:underline">Copy</button>
+            </div>
+            <input id="verifyCommittedHmac" type="text" readonly class="morphic-input w-full font-mono-code text-xs px-3 py-2" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-1">
+              <label for="verifyMessageInput" class="block text-[11px] font-semibold uppercase tracking-wider text-[#575148] mb-1">CPU Move</label>
+              <input id="verifyMessageInput" type="text" class="morphic-input w-full font-mono-code text-xs font-semibold text-[#d94f2b] px-3 py-2" />
+            </div>
+            <div class="sm:col-span-2">
+              <div class="flex items-center justify-between mb-1">
+                <label for="verifyKeyInput" class="text-[11px] font-semibold uppercase tracking-wider text-[#575148]">Secret Key</label>
+                <button data-copy-target="verifyKeyInput" type="button" class="text-[11px] font-semibold text-[#246885] hover:underline">Copy</button>
+              </div>
+              <input id="verifyKeyInput" type="text" class="morphic-input w-full font-mono-code text-xs px-3 py-2" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-[#575148] mb-1">Recomputed HMAC-SHA256(Key, Move)</label>
+            <input id="verifyComputedHmac" type="text" readonly class="morphic-input w-full font-mono-code text-xs px-3 py-2" />
+          </div>
+        </div>
+
+        <div class="morphic-subpanel p-3.5 flex flex-col gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-[#575148]">Verify in Terminal</span>
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-[#575148] mb-0.5">
+              <span>OpenSSL</span>
+              <button data-copy-target="verifyOpenSsl" type="button" class="text-[#246885] font-semibold hover:underline">Copy</button>
+            </div>
+            <input id="verifyOpenSsl" type="text" readonly class="morphic-input w-full font-mono-code text-[11px] px-2.5 py-1.5" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-[#575148] mb-0.5">
+              <span>PowerShell</span>
+              <button data-copy-target="verifyPowerShell" type="button" class="text-[#246885] font-semibold hover:underline">Copy</button>
+            </div>
+            <input id="verifyPowerShell" type="text" readonly class="morphic-input w-full font-mono-code text-[11px] px-2.5 py-1.5" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI COACH DRAWER -->
+  <div id="aiBackdrop" class="ai-drawer-backdrop"></div>
+  <aside id="aiDrawer" class="ai-drawer morphic-light-override" aria-label="AI Help Bot" aria-hidden="true">
+    <div class="px-5 py-4 border-b border-[#1f1c18]/10 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-[#1f1c18] text-[#f2a288] flex items-center justify-center shadow">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3Z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="font-display font-bold text-sm text-[#1f1c18] leading-tight">Torus AI Coach</h2>
+          <div id="aiModeBadge" class="text-[11px] text-[#575148]">Checking engine…</div>
+        </div>
+      </div>
+      <button id="closeAiBtn" type="button" class="btn-glass w-8 h-8 flex items-center justify-center" aria-label="Close AI Coach">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+      </button>
+    </div>
+
+    <div id="aiMessages" class="flex-1 overflow-y-auto custom-scroll p-4 flex flex-col gap-3"></div>
+    <div id="aiQuickPrompts" class="px-4 pb-2 flex flex-wrap gap-1.5"></div>
+
+    <form id="aiForm" class="p-3.5 border-t border-[#1f1c18]/10 flex items-center gap-2 bg-[#f5f0e7]/80">
+      <label for="aiInput" class="sr-only">Ask the AI Help Bot a question</label>
+      <input
+        id="aiInput"
+        type="text"
+        autocomplete="off"
+        placeholder="Ask e.g. What beats Rock?"
+        class="morphic-input flex-1 px-3.5 py-2 text-sm placeholder:text-[#7d7569]"
+      />
+      <button id="aiSendBtn" type="submit" class="btn-3d-primary px-4 py-2 text-sm shrink-0" aria-label="Send question">
+        Send
+      </button>
+    </form>
+  </aside>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
